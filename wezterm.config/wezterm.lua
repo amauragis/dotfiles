@@ -7,6 +7,8 @@ local config = wezterm.config_builder()
 -- Not "wezterm": remote hosts rarely have that terminfo, which makes ssh a chore
 config.term = "xterm-256color"
 
+-- The 480MB Iosevka.ttc makes CoreText font enumeration take ~30s, so keep it out of ~/Library/Fonts
+config.font_dirs = { wezterm.home_dir .. "/.local/share/wezterm-fonts" }
 config.font = wezterm.font({ family = "Iosevka Term", weight = "Medium" })
 config.font_size = 12
 config.warn_about_missing_glyphs = false
