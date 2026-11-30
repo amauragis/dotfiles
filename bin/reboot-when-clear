@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Reboot once all block-mode shutdown inhibitors (akmods, dkms, package managers, ...)
+# have cleared, plus a grace delay. Delay-mode inhibitors are ignored since logind
+# already waits on those during reboot.
+#
+# Usage: reboot-when-clear.sh            (env: DELAY=5 POLL=2)
+# Needs: busctl (systemd), jq
+set -euo pipefail
+
+DELAY=${DELAY:-5}
+POLL=${POLL:-2}
+
+blockers() {
+  busctl --system --json=short call \
+    org.freedesktop.login1 /org/freedesktop/login1 \
+    org.freedesktop.login1.Manager ListInhibitors |
+  jq -r '.data[0][]
+         | select(.[3] == "block" and any(.[0] | split(":")[]; . == "shutdown"))
+         | "\(.[1]) (pid \(.[5])): \(.[2])"'
+}
+
+get() { out=$(blockers) || { echo "error: failed to query logind" >&2; exit 1; }; }
+
+prev=""
+while :; do
+  get
+  if [[ -n $out ]]; then
+    if [[ $out != "$prev" ]]; then
+      echo "$(date +%T) waiting on:"; sed 's/^/  /' <<<"$out"
+      prev=$out
+    fi
+    sleep "$POLL"
+    continue
+  fi
+
+  echo "$(date +%T) no inhibitors; rebooting in ${DELAY}s (Ctrl-C to abort)"
+  sleep "$DELAY"
+
+  # Re-check: another build (e.g. dkms after akmods) may have started meanwhile.
+  get
+  if [[ -n $out ]]; then
+    echo "$(date +%T) new inhibitor appeared, waiting again"
+    prev=""
+    continue
+  fi
+
+  exec systemctl reboot
+done

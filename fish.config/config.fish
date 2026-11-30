@@ -4,6 +4,8 @@ source $__fish_config_dir/env.fish
 # non-interactive background `fish -c` see the same colors.
 source $__fish_config_dir/theme.fish
 
+set --global fish_key_bindings fish_default_key_bindings
+
 if status is-interactive
     source $__fish_config_dir/aliases.fish
 end
