@@ -56,7 +56,7 @@ link_file () {
     if [ "$overwrite_all" == "false" ] && [ "$backup_all" == "false" ] && [ "$skip_all" == "false" ]
     then
 
-      local currentSrc="$(readlink $dst)"
+      local currentSrc="$(readlink "$dst")"
 
       if [ "$currentSrc" == "$src" ]
       then
@@ -124,35 +124,34 @@ install_dotfiles () {
   info 'installing dotfiles...'
 
   local overwrite_all=false backup_all=false skip_all=false
+  local src dst
 
-  for src in $(find -H "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' -not -path '*.git*' -not -path '*.config')
+  while IFS= read -r -d '' src
   do
     dst="$HOME/.$(basename "${src%.*}")"
     link_file "$src" "$dst"
-  done
+  done < <(find -H "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' -not -path '*.git*' -not -path '*.config' -print0)
 }
 
 install_configs () {
   info 'installing XDG_CONFIG configs...'
 
-  conf_dir=${XDG_CONFIG_HOME:-$HOME/.config}
+  local conf_dir=${XDG_CONFIG_HOME:-$HOME/.config}
   local overwrite_all=false backup_all=false skip_all=false
+  local src subsrc conf_name conf_folder dst
 
-  for src in $(find -H "$DOTFILES_ROOT" -maxdepth 1 -name '*.config' -not -path '*.git*')
+  while IFS= read -r -d '' src
   do
     conf_name="$(basename "${src%.*}")"
     conf_folder="$conf_dir/$conf_name"
     info "installing: $conf_folder"
-    # info "src is :$src"
-    mkdir -p $conf_folder
-    for subsrc in $(find -H "$src" -maxdepth 1 -mindepth 1 -not -path '*.git*')
+    mkdir -p "$conf_folder"
+    while IFS= read -r -d '' subsrc
     do
-      dst="$conf_folder/$(basename $subsrc)"
-      # info "link $subsrc -> $dst"
+      dst="$conf_folder/$(basename "$subsrc")"
       link_file "$subsrc" "$dst"
-
-    done
-  done
+    done < <(find -H "$src" -maxdepth 1 -mindepth 1 -not -path '*.git*' -print0)
+  done < <(find -H "$DOTFILES_ROOT" -maxdepth 1 -name '*.config' -not -path '*.git*' -print0)
 }
 
 install_claude () {
