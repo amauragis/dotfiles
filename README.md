@@ -41,6 +41,24 @@ script/bootstrap
 This will symlink the appropriate files in `.dotfiles` to your home directory.
 Everything is configured and tweaked within `~/.dotfiles`.
 
+## tmux
+
+- The shaded status bar shows `session@host` and flags for copy mode, pane zoom,
+  and the active prefix.
+- `Ctrl+A`, then `|` or `-` splits the pane in the active pane's directory.
+- Copy with tmux's mouse selection or copy mode (`Ctrl+A`, then `[`). tmux
+  sends copies to WezTerm's system clipboard via OSC 52, including over SSH
+  when the remote tmux also has clipboard integration enabled.
+- Paste the system clipboard using WezTerm (`Ctrl+Shift+V` on Linux).
+  `Ctrl+A`, then `]` pastes the latest tmux buffer instead.
+- `Ctrl+A`, then `Ctrl+K` prompts before clearing the active pane and its
+  scrollback.
+- On tmux 3.8+, `Ctrl+A`, then `Tab` opens the fuzzy switcher.
+
+WezTerm sets `COLORTERM=truecolor`, which tmux 3.6+ can use to detect RGB.
+If color looks wrong on a remote host, run
+`tmux display-message -p '#{client_termfeatures}'` from inside tmux. If `RGB`
+is missing, that host may need an explicit terminal feature override.
 
 ## Utilities to install
 

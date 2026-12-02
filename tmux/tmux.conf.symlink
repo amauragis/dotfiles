@@ -14,7 +14,6 @@ set-option -g set-titles on
 
 # terminal color
 set -g default-terminal "tmux-256color"
-set -as terminal-features ',xterm-256color:RGB'
 
 # Tell apps (nvim autoread, etc.) when the pane gains/loses focus
 set -g focus-events on
@@ -35,15 +34,19 @@ setw -g aggressive-resize on
 # Reload with prefix-R
 bind R source-file ~/.tmux.conf \; refresh-client -S \; display-message "Reloading...";
 
-# Clear window
-bind k send-keys -R \; run-shell "sleep 0.3" \; clear-history
+unbind -q k
+bind C-k confirm-before -p "Clear pane #P and its scrollback? (y/n)" {
+    send-keys -R
+    run-shell "sleep 0.3"
+    clear-history
+}
 
 # prefix-r to rotate windows
 bind r rotate-window
 
 # split panes using | and -
-bind | split-window -h
-bind - split-window -v
+bind | split-window -h -c '#{pane_current_path}'
+bind - split-window -v -c '#{pane_current_path}'
 unbind '"'
 unbind %
 
@@ -54,9 +57,8 @@ bind K confirm-before -p "Kill window '#W'? (y/n)" kill-window
 # kill session
 bind Q confirm-before -p "Kill session '#S'? (y/n)" kill-session
 
-# Clipboard integration - ctrl+c to send to clipboard; ctrl+v to paste from clipboard
-bind C-c run-shell 'tmux save-buffer - | wl-copy'\; display-message "Copied to Clipboard";
-bind C-v run-shell 'wl-paste -n | tmux load-buffer - && tmux paste-buffer'\; display-message "Pasted from Clipboard";
+unbind -q C-c
+unbind -q C-v
 
 # Let apps inside tmux (nvim, ssh sessions) set the clipboard via OSC 52
 set -g set-clipboard on
@@ -79,23 +81,24 @@ bind Enter set status
 
 # panes
 set -g pane-border-style fg='colour239'
-set -g pane-active-border-style fg='colour103'
+set -g pane-active-border-style 'fg=#51ceff'
 
 ## Status bar design
 # status line
 set -g status 'on'
 set -g status-justify left
-set -g status-style bg='default',fg='colour12'
+set -g status-style 'bg=#262a30,fg=#bbbbbb'
 set -g status-interval 2
-set -g status-left ''
-set -g status-right ' %H:%M %a %d-%b'
+set -g status-left-length 40
+set -g status-left ' #S@#h |'
+set -g status-right '#[fg=#51ceff,bold]#{?#{==:#{pane_mode},copy-mode},COPY ,}#{?window_zoomed_flag,ZOOM ,}#{?client_prefix,PREFIX ,}#[default]%H:%M '
 
 # window status
 setw -g window-status-separator ''
-setw -g window-status-format "#[fg=colour237]#[bg=white] #I #[bg=cyan]#[fg=colour239] #W "
-setw -g window-status-current-format "#[bg=colour28]#[fg=colour15] #I #[fg=black]#[bg=colour14] #W "
-setw -g window-status-current-style bg='colour0',fg='colour11',dim
-setw -g window-status-style bg='green',fg='black',reverse
+setw -g window-status-format ' #I #W '
+setw -g window-status-current-format ' #I #W '
+setw -g window-status-current-style 'fg=#121212,bg=#51ceff,bold'
+setw -g window-status-style 'fg=#bbbbbb'
 
 # messaging
 set -g message-style bg='colour107',fg='colour236'
